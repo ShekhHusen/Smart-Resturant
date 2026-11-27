@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Restaurant - UI prototype</title>
+<style>
+/* ===== Theme: change the look here only (DESIGN.md section 2) ===== */
+:root{
+  --color-text:#1f2a30;
+  --color-background:#fbfaf7;
+  --color-accent:#b4532a;
+  --font-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-heading:Georgia,"Times New Roman",serif;
+}
+/* ===== Derived tints ===== */
+:root{
+  --muted:color-mix(in srgb,var(--color-text) 60%,var(--color-background));
+  --line:color-mix(in srgb,var(--color-text) 14%,var(--color-background));
+  --soft:color-mix(in srgb,var(--color-text) 4%,var(--color-background));
+  --accent-soft:color-mix(in srgb,var(--color-accent) 12%,var(--color-background));
+  --accent-mid:color-mix(in srgb,var(--color-accent) 35%,var(--color-background));
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.45 var(--font-body);color:var(--color-text);background:var(--color-background)}
+h1,h2{font-family:var(--font-heading);font-weight:400;margin:0}
+h1{font-size:18px} h2{font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--color-background)}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--color-background);cursor:pointer}
+.btn.primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-background)}
+.btn.small{min-height:34px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.link{border:0;background:none;color:var(--color-accent);padding:0 6px}
+.muted{color:var(--muted)} .right{text-align:right} .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--color-background)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.tag.accent{border-color:var(--color-accent);color:var(--color-accent)}
+.tag.fill{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-background)}
+
+/* ===== Prototype bar (not part of the product) ===== */
+.proto{position:sticky;top:0;z-index:20;background:var(--color-text);color:var(--color-background);padding:6px 12px;display:flex;gap:6px;align-items:center;overflow-x:auto;font-size:12px}
+.proto b{font-weight:500;margin-right:6px;white-space:nowrap}
+.proto button{border:1px solid color-mix(in srgb,var(--color-background) 35%,transparent);background:none;color:inherit;border-radius:99px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.proto button.on{background:var(--color-background);color:var(--color-text)}
+
+/* ===== App shell ===== */
+header.app{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);gap:10px}
+header.app .who{font-size:12px;color:var(--muted)}
+main{padding:16px;max-width:1200px;margin:0 auto}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.filters{display:flex;gap:4px}
+.filters button{border:1px solid var(--line);background:none;border-radius:99px;padding:4px 12px;cursor:pointer;font-size:13px}
+.filters button.on{border-color:var(--color-accent);color:var(--color-accent)}
+.banner{background:var(--accent-soft);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px}
+
+/* ===== Table grid ===== */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(5,1fr)}}
+@media(min-width:1024px){.grid{grid-template-columns:repeat(6,1fr)}}
+.tile{min-height:96px;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left;background:var(--color-background);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between}
+.tile .label{font-family:var(--font-heading);font-size:18px}
+.tile .st{font-size:12px}
+.tile .info{font-size:12px;color:var(--muted)}
+.tile.requested{border:2px dashed var(--color-accent)}
+.tile.booked{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-background)}
+.tile.booked .info{color:color-mix(in srgb,var(--color-background) 80%,transparent)}
+.tile.alert{box-shadow:0 0 0 3px var(--accent-mid)}
+.tile.mine{outline:3px solid var(--color-text);outline-offset:2px}
+.tile:disabled{cursor:default}
+
+/* ===== Layouts ===== */
+.two{display:grid;gap:16px}
+@media(min-width:900px){.two{grid-template-columns:1fr 340px}}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.cat{font-size:12px;color:var(--muted);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.04em}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:none;cursor:pointer}
+.qty button:disabled{opacity:.35;cursor:not-allowed}
+table.lines{width:100%;border-collapse:collapse;font-size:13px}
+table.lines td,table.lines th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;font-weight:400}
+table.lines th{color:var(--muted);font-size:12px}
+table.lines .num{text-align:right;white-space:nowrap}
+.total td{border-bottom:0;font-size:15px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.bar{position:sticky;bottom:0;background:var(--color-background);border-top:1px solid var(--line);padding:10px 0;margin-top:12px}
+
+/* ===== Popup ===== */
+.overlay{position:fixed;inset:0;background:color-mix(in srgb,var(--color-text) 45%,transparent);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+.overlay.open{display:flex}
+.modal{background:var(--color-background);border-radius:12px;width:100%;max-width:560px;max-height:90vh;overflow:auto;padding:16px}
+@media(max-width:599px){.overlay{padding:0}.modal{max-width:none;height:100%;max-height:none;border-radius:0}}
+.modal .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.group{margin-top:12px}
+.group>div:first-child{font-size:12px;color:var(--muted);margin-bottom:4px}
+.qr{width:180px;height:180px;margin:12px auto;display:block;image-rendering:pixelated;border:8px solid var(--color-background);outline:1px solid var(--line)}
+.token{font-family:var(--font-heading);font-size:40px;text-align:center}
+
+/* ===== Settings ===== */
+.setting{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch span{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:.15s;cursor:pointer}
+.switch span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;border-radius:50%;background:var(--color-background);transition:.15s}
+.switch input:checked+span{background:var(--color-accent)}
+.switch input:checked+span:before{transform:translateX(18px)}
+.side{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.side button{border:0;background:none;padding:6px 10px;border-radius:8px;cursor:pointer}
+.side button.on{background:var(--accent-soft);color:var(--color-accent)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--color-text);color:var(--color-background);padding:10px 16px;border-radius:8px;font-size:13px;display:none;z-index:40}
+.toast.show{display:block}
+
+/* ===== Print preview ===== */
+.receipt{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;width:300px;margin:0 auto;padding:12px;border:1px dashed var(--line)}
+.receipt .c{text-align:center}
+.receipt hr{border:0;border-top:1px dashed var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="proto" id="proto">
+  <b>Prototype - view as:</b>
+</div>
+
+<header class="app">
+  <div>
+    <h1 id="title">Smart Restaurant</h1>
+    <div class="who" id="who"></div>
+  </div>
+  <div class="row">
+    <select id="branch" style="width:auto;min-height:36px;padding:4px 8px;font-size:13px" aria-label="Branch"></select>
+  </div>
+</header>
+
+<main id="view"></main>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ===== Demo data (fake) ===== */
+const ROLES=[
+  ["customer","Customer"],["guest","Guest (QR)"],["waiter","Waiter"],["kitchen","Kitchen"],
+  ["reception","Reception"],["admin","Owner settings"],["print","Bill print"]
+];
+const S={
+  role:"customer",
+  multiBranch:true,
+  branches:[{id:"b1",name:"Thamel"},{id:"b2",name:"Lazimpat"}],
+  branch:"b1",
+  settings:{self_booking:true,discounts:true,service_charge:true,split_bill:false,table_change_merge:true,
+    inventory:false,employees:false,accounting:false,online_payment:false,delivery:false,reservations:false,loyalty:false,offline_mode:false},
+  registration:"vat", vatRate:13, scRate:10, official:false,
+  menu:[
+    {id:"m1",cat:"Starters",name:"Chicken Momo (10 pcs)",price:28000,ok:true},
+    {id:"m2",cat:"Starters",name:"Veg Momo (10 pcs)",price:22000,ok:true},
+    {id:"m3",cat:"Starters",name:"Chatpate",price:15000,ok:false},
+    {id:"m4",cat:"Main",name:"Dal Bhat Set (Veg)",price:35000,ok:true},
+    {id:"m5",cat:"Main",name:"Chicken Thakali Set",price:52000,ok:true},
+    {id:"m6",cat:"Main",name:"Chowmein (Buff)",price:24000,ok:true},
+    {id:"m7",cat:"Drinks",name:"Masala Tea",price:8000,ok:true},
+    {id:"m8",cat:"Drinks",name:"Lassi",price:15000,ok:true}
+  ],
+  tables:[],visits:{},nextToken:13,
+  myVisit:null,      // customer's own visit id
+  guestVisit:null,   // guest QR visit id
+  cart:{},kFilter:"all",bFilter:"all",adminTab:"general",printVisit:null
+};
+for(let i=1;i<=18;i++) S.tables.push({id:"t"+i,label:"T"+i,visit:null});
+let vid=0;const now=()=>Date.now();
+function newVisit(tableId,o){const id="v"+(++vid);S.visits[id]={id,table:tableId,status:"open",items:[],token:S.nextToken++,discount:0,payments:[],bill:null,created:now(),...o};S.tables.find(t=>t.id===tableId).visit=id;return id}
+function addItem(v,mid,q,st,ago){const m=S.menu.find(x=>x.id===mid);S.visits[v].items.push({id:"i"+Math.random().toString(36).slice(2,8),name:m.name,price:m.price,qty:q,status:st,at:now()-(ago||0)*60000,note:""})}
+// seed
+let a=newVisit("t2",{name:"Ram Thapa",source:"waiter"});addItem(a,"m1",2,"served",25);addItem(a,"m7",2,"ready",8);
+let b=newVisit("t3",{name:"Sita K.",source:"customer"});addItem(b,"m5",1,"preparing",12);addItem(b,"m8",1,"pending",3);
+let c=newVisit("t5",{name:"Guest 14",source:"waiter"});addItem(c,"m4",3,"pending",2);addItem(c,"m6",1,"pending",2);
+let d=newVisit("t8",{name:"Hari B.",source:"customer"});addItem(d,"m2",1,"served",40);addItem(d,"m5",2,"served",35);
+let r=newVisit("t11",{name:"Maya (phone)",source:"customer",status:"requested"});
+S.guestVisit=c;
+
+/* ===== Helpers ===== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+function rs(p){const neg=p<0;p=Math.abs(p);const r=Math.floor(p/100),ps=String(p%100).padStart(2,"0");let s=String(r);if(s.length>3){const last=s.slice(-3);let rest=s.slice(0,-3);rest=rest.replace(/\B(?=(\d{2})+(?!\d))/g,",");s=rest+","+last}return(neg?"-":"")+"Rs. "+s+"."+ps}
+const halfUp=x=>Math.floor(x+0.5);
+const BILLABLE=["preparing","ready","served"];
+const STATUS={pending:"Pending",preparing:"Preparing",ready:"Ready",served:"Served",cancelled:"Cancelled",rejected:"Rejected",voided:"Voided"};
+function tableStatus(t){if(!t.visit)return"available";const v=S.visits[t.visit];return v.status==="requested"?"requested":"booked"}
+function calc(v){
+  const sub=v.items.filter(i=>BILLABLE.includes(i.status)).reduce((s,i)=>s+i.price*i.qty,0);
+  const disc=S.settings.discounts?Math.min(v.discount||0,sub):0;
+  const after=sub-disc;
+  const sc=S.settings.service_charge?halfUp(after*S.scRate/100):0;
+  const taxable=after+sc;
+  const vat=S.registration==="vat"?halfUp(taxable*S.vatRate/100):0;
+  const total=taxable+vat;const paid=v.payments.reduce((s,p)=>s+p.amt,0);
+  return{sub,disc,after,sc,taxable,vat,total,paid,bal:total-paid};
+}
+function mins(t){return Math.max(0,Math.round((now()-t)/60000))}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),2200)}
+function openModal(html){$("#modal").innerHTML=html;$("#overlay").classList.add("open")}
+function closeModal(){$("#overlay").classList.remove("open")}
+$("#overlay").addEventListener("click",e=>{if(e.target.id==="overlay")closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+function confirmBox(msg,onOk,needReason){
+  openModal(`<div class="head"><h2>Please confirm</h2></div><p>${esc(msg)}</p>
+  ${needReason?'<label for="reason">Reason</label><input id="reason" placeholder="Required">':""}
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeModal()">Back</button>
+  <button class="btn primary" id="okBtn">Confirm</button></div>`);
+  $("#okBtn").onclick=()=>{if(needReason&&!$("#reason").value.trim()){$("#reason").focus();return}closeModal();onOk($("#reason")?.value)};
+}
+
+/* ===== Shared table grid ===== */
+function gridHtml(opts){
+  const f=opts.filter||"all";
+  const filterBar=`<div class="filters" role="group" aria-label="Filter">${["all","available","requested","booked"].map(k=>`<button class="${f===k?"on":""}" onclick="${opts.filterVar}='${k}';render()">${k[0].toUpperCase()+k.slice(1)}</button>`).join("")}</div>`;
+  const tiles=S.tables.filter(t=>f==="all"||tableStatus(t)===f).map(t=>{
+    const st=tableStatus(t);const v=t.visit&&S.visits[t.visit];
+    const extra=opts.info?opts.info(t,v,st):"";
+    const cls=[st,opts.alert&&opts.alert(t,v)?"alert":"",opts.mine&&opts.mine(t,v)?"mine":""].join(" ");
+    const dis=opts.disabled&&opts.disabled(t,v,st);
+    return `<button class="tile ${cls}" ${dis?"disabled":""} onclick="${opts.onTap}('${t.id}')" aria-label="${t.label} ${st}">
+      <span class="label">${t.label}</span><span><span class="st">${st[0].toUpperCase()+st.slice(1)}</span>${extra?`<div class="info">${extra}</div>`:""}</span></button>`}).join("");
+  return `<div class="toolbar"><div class="muted">${S.tables.filter(t=>tableStatus(t)==="available").length} available of ${S.tables.length}</div>${filterBar}</div><div class="grid">${tiles}</div>`;
+}
+
+/* ===== Customer ===== */
+let cFilter="all";
+function viewCustomer(){
+  const v=S.myVisit&&S.visits[S.myVisit];
+  if(v&&v.status==="open")return visitScreen(v,"customer");
+  let note=`<div class="banner">Logged in as <b>Anil</b> with Google. Scan the QR on a table, or tap an available table, to request it. A waiter accepts the request.</div>`;
+  if(v&&v.status==="requested")note=`<div class="banner">Table ${S.tables.find(t=>t.id===v.table).label} requested. Waiting for a waiter to accept. <button class="btn link" onclick="withdraw()">Withdraw</button></div>`;
+  return note+gridHtml({filter:cFilter,filterVar:"cFilter",onTap:"custTap",mine:(t,x)=>x&&x.id===S.myVisit,disabled:(t,x,st)=>st!=="available"&&!(x&&x.id===S.myVisit)});
+}
+function custTap(tid){
+  const t=S.tables.find(x=>x.id===tid);
+  if(S.myVisit){toast("You already have a table request");return}
+  if(!S.settings.self_booking){toast("Please ask a waiter to book this table");return}
+  openModal(`<div class="head"><h2>Table ${t.label}</h2><button class="btn link" onclick="closeModal()">Close</button></div>
+  <p>Request this table? A waiter will accept it and then the menu opens.</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="requestTable('${tid}')">Request table</button></div>`);
+}
+function requestTable(tid){S.myVisit=newVisit(tid,{name:"Anil (you)",source:"customer",status:"requested",expires:now()+5*60000});closeModal();toast("Request sent. Switch to Waiter to accept it.");render()}
+function withdraw(){const v=S.visits[S.myVisit];S.tables.find(t=>t.id===v.table).visit=null;v.status="cancelled";S.myVisit=null;render()}
+
+/* ===== Customer / guest visit screen ===== */
+function visitScreen(v,as){
+  const t=S.tables.find(x=>x.id===v.table);
+  const cats=[...new Set(S.menu.map(m=>m.cat))];
+  const menu=cats.map(cat=>`<div class="cat">${cat}</div>`+S.menu.filter(m=>m.cat===cat).map(m=>{
+    const q=S.cart[m.id]||0;
+    return `<div class="item"><div><div>${esc(m.name)}</div><div class="muted">${rs(m.price)}${m.ok?"":' &middot; <span class="tag">Sold out</span>'}</div></div>
+    <div class="qty">${q?`<button onclick="cartAdd('${m.id}',-1)" aria-label="Less">&minus;</button><span>${q}</span>`:""}<button onclick="cartAdd('${m.id}',1)" ${m.ok?"":"disabled"} aria-label="Add">+</button></div></div>`}).join("")).join("");
+  const cartLines=Object.entries(S.cart).filter(([,q])=>q>0);
+  const cartTotal=cartLines.reduce((s,[id,q])=>s+S.menu.find(m=>m.id===id).price*q,0);
+  const live=v.items.filter(i=>!["cancelled"].includes(i.status));
+  const summary=v.items.length?v.items.map(i=>`<div class="item"><div><div>${i.qty} &times; ${esc(i.name)}</div>
+     <div><span class="tag ${i.status==="pending"?"":i.status==="served"?"fill":"accent"}">${STATUS[i.status]}</span></div></div>
+     <div class="right"><div>${rs(i.price*i.qty)}</div>${i.status==="pending"?`<button class="btn link" onclick="cancelItem('${v.id}','${i.id}')">Cancel</button>`:""}</div></div>`).join(""):`<p class="muted">No orders yet. Add items from the menu.</p>`;
+  const k=calc(v);
+  return `<div class="spread" style="margin-bottom:12px"><div><h2>Table ${t.label}</h2><div class="muted">${as==="guest"?"Guest":"Logged in"} &middot; Token ${v.token}</div></div>
+    ${as==="customer"?'<span class="tag fill">Booked</span>':'<span class="tag">No login needed</span>'}</div>
+  <div class="two">
+    <section class="card"><h2>Menu</h2>${menu}
+      ${cartLines.length?`<div class="bar spread"><div>${cartLines.reduce((s,[,q])=>s+q,0)} items &middot; ${rs(cartTotal)}</div><button class="btn primary" onclick="placeOrder('${v.id}')">Place order</button></div>`:""}
+    </section>
+    <aside class="stack">
+      <section class="card"><h2>Your order</h2>${summary}
+      <p class="muted" style="font-size:12px">You can cancel an item while it is Pending. After the kitchen accepts it, it cannot be cancelled.</p></section>
+      ${live.length?`<section class="card"><div class="spread"><span class="muted">Current total</span><span>${rs(k.total)}</span></div><div class="muted" style="font-size:12px">Includes accepted items${S.settings.service_charge?", service charge":""}${S.registration==="vat"?" and VAT":""}. Pay at reception.</div></section>`:""}
+    </aside>
+  </div>`;
+}
+function cartAdd(id,d){S.cart[id]=Math.max(0,(S.cart[id]||0)+d);render()}
+function placeOrder(vid){Object.entries(S.cart).forEach(([id,q])=>{if(q>0)addItem(vid,id,q,"pending",0)});S.cart={};toast("Order sent to kitchen and reception");render()}
+function cancelItem(vid,iid){const i=S.visits[vid].items.find(x=>x.id===iid);
+  if(i.status!=="pending"){toast("Kitchen has accepted this item. It cannot be cancelled.");render();return}
+  confirmBox(`Cancel ${i.qty} x ${i.name}?`,()=>{i.status="cancelled";toast("Item cancelled");render()})}
+
+/* ===== Guest ===== */
+function viewGuest(){
+  const v=S.guestVisit&&S.visits[S.guestVisit];
+  if(!v||v.status==="closed")return `<div class="card" style="max-width:420px;margin:40px auto;text-align:center"><h2>This QR is no longer valid</h2><p class="muted">The table has been closed. Please ask a waiter.</p></div>`;
+  return visitScreen(v,"guest");
+}
+
+/* ===== Waiter ===== */
+let wFilter="all";
+function viewWaiter(){
+  const req=Object.values(S.visits).filter(v=>v.status==="requested");
+  const ready=Object.values(S.visits).flatMap(v=>v.items.filter(i=>i.status==="ready").map(i=>({v,i})));
+  return `<div class="two"><section>${gridHtml({filter:wFilter,filterVar:"wFilter",onTap:"waiterTap",
+      alert:(t,v)=>v&&(v.status==="requested"||v.items.some(i=>i.status==="ready")),
+      info:(t,v)=>v?(v.status==="requested"?esc(v.name):`${esc(v.name)}${v.items.some(i=>i.status==="ready")?" &middot; "+v.items.filter(i=>i.status==="ready").length+" ready":""}`):""})}</section>
+    <aside class="stack">
+      <section class="card"><h2>Booking requests</h2>${req.length?req.map(v=>{const t=S.tables.find(x=>x.id===v.table);return `<div class="item"><div><div>${t.label} &middot; ${esc(v.name)}</div><div class="muted">${mins(v.created)} min ago</div></div>
+        <div class="row"><button class="btn small" onclick="declineReq('${v.id}')">Decline</button><button class="btn small primary" onclick="acceptReq('${v.id}')">Accept</button></div></div>`}).join(""):'<p class="muted">No requests.</p>'}</section>
+      <section class="card"><h2>Ready to serve</h2>${ready.length?ready.map(({v,i})=>`<div class="item"><div>${S.tables.find(t=>t.id===v.table).label} &middot; ${i.qty} &times; ${esc(i.name)}</div><button class="btn small primary" onclick="serve('${v.id}','${i.id}')">Served</button></div>`).join(""):'<p class="muted">Nothing ready.</p>'}</section>
+    </aside></div>`;
+}
+function waiterTap(tid){
+  const t=S.tables.find(x=>x.id===tid),v=t.visit&&S.visits[t.visit];
+  if(!v){openModal(`<div class="head"><h2>Book ${t.label} for a guest</h2><button class="btn link" onclick="closeModal()">Close</button></div>
+    <label for="gname">Customer name</label><input id="gname" placeholder="Required">
+    <label for="gphone">Phone (optional)</label><input id="gphone" inputmode="tel" placeholder="98XXXXXXXX">
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="bookGuest('${tid}')">Book and create QR</button></div>`);return}
+  if(v.status==="requested"){openModal(`<div class="head"><h2>${t.label} requested</h2><button class="btn link" onclick="closeModal()">Close</button></div><p>${esc(v.name)} wants this table.</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn" onclick="declineReq('${v.id}')">Decline</button><button class="btn primary" onclick="acceptReq('${v.id}')">Accept</button></div>`);return}
+  openModal(`<div class="head"><div><h2>${t.label} &middot; ${esc(v.name)}</h2><div class="muted">Token ${v.token}</div></div><button class="btn link" onclick="closeModal()">Close</button></div>
+    ${itemGroups(v,"waiter")}
+    <div class="row" style="margin-top:14px;justify-content:flex-end">
+      <button class="btn" onclick="showQR('${v.id}')">Show QR</button>
+      ${S.settings.table_change_merge?`<button class="btn" onclick="toast('Choose an available table to move to (prototype)')">Change table</button>`:""}
+      <button class="btn primary" onclick="waiterOrder('${v.id}')">Add order</button></div>`);
+}
+function bookGuest(tid){const n=$("#gname").value.trim();if(!n){$("#gname").focus();return}const id=newVisit(tid,{name:n,phone:$("#gphone").value,source:"waiter"});S.guestVisit=id;showQR(id)}
+function showQR(id){const v=S.visits[id];const t=S.tables.find(x=>x.id===v.table);
+  openModal(`<div class="head"><h2>${t.label} &middot; ${esc(v.name)}</h2><button class="btn link" onclick="closeModal();render()">Done</button></div>
+  <div class="muted" style="text-align:center">Token number</div><div class="token">${v.token}</div>
+  <canvas class="qr" id="qr" width="29" height="29" aria-label="QR code"></canvas>
+  <p class="muted" style="text-align:center">Customer scans this to order without login.<br>Switch to <b>Guest (QR)</b> to see their screen.</p>
+  <div class="row" style="justify-content:center"><button class="btn small" onclick="toast('QR shown again; earlier phones keep access')">Show again</button><button class="btn small" onclick="toast('Old QR revoked; new QR created')">Replace QR</button></div>`);
+  fakeQR($("#qr"),v.id+v.token);render()}
+function fakeQR(cv,seed){const x=cv.getContext("2d"),n=29;let h=0;for(const ch of seed)h=(h*31+ch.charCodeAt(0))>>>0;const rnd=()=>(h=(h*1103515245+12345)>>>0)/4294967296;
+  const fg=getComputedStyle(document.body).color;x.fillStyle=getComputedStyle(document.body).backgroundColor;x.fillRect(0,0,n,n);x.fillStyle=fg;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(rnd()>.5)x.fillRect(i,j,1,1);
+  [[0,0],[n-7,0],[0,n-7]].forEach(([a,b])=>{x.clearRect(a,b,7,7);x.fillStyle=getComputedStyle(document.body).backgroundColor;x.fillRect(a,b,7,7);x.fillStyle=fg;x.fillRect(a,b,7,7);x.fillStyle=getComputedStyle(document.body).backgroundColor;x.fillRect(a+1,b+1,5,5);x.fillStyle=fg;x.fillRect(a+2,b+2,3,3)})}
+function acceptReq(id){S.visits[id].status="open";closeModal();toast("Booking accepted. The customer's menu is open.");render()}
+function declineReq(id){const v=S.visits[id];v.status="declined";S.tables.find(t=>t.id===v.table).visit=null;if(S.myVisit===id)S.myVisit=null;closeModal();toast("Request declined");render()}
+function serve(vid,iid){S.visits[vid].items.find(i=>i.id===iid).status="served";closeModal();toast("Marked served");render()}
+function waiterOrder(vid){
+  openModal(`<div class="head"><h2>Add order</h2><button class="btn link" onclick="closeModal()">Close</button></div>
+   ${S.menu.map(m=>`<div class="item"><div>${esc(m.name)}<div class="muted">${rs(m.price)}${m.ok?"":" &middot; Sold out"}</div></div><input type="number" min="0" max="99" value="0" data-id="${m.id}" style="width:70px" ${m.ok?"":"disabled"} aria-label="Quantity of ${esc(m.name)}"></div>`).join("")}
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" onclick="sendWaiterOrder('${vid}')">Send to kitchen</button></div>`)}
+function sendWaiterOrder(vid){let n=0;document.querySelectorAll("#modal input[data-id]").forEach(i=>{const q=+i.value;if(q>0){addItem(vid,i.dataset.id,Math.min(q,99),"pending",0);n++}});closeModal();toast(n?"Order sent":"Nothing selected");render()}
+
+function itemGroups(v,as){
+  const order=["pending","preparing","ready","served","cancelled","rejected","voided"];
+  return order.map(st=>{const it=v.items.filter(i=>i.status===st);if(!it.length)return"";
+    return `<div class="group"><div>${STATUS[st]} (${it.length})</div>${it.map(i=>`<div class="item"><div><div>${i.qty} &times; ${esc(i.name)}</div>${i.note?`<div class="muted">${esc(i.note)}</div>`:""}<div class="muted" style="font-size:12px">${mins(i.at)} min</div></div>
+      <div class="row">${as==="kitchen"&&st==="pending"?`<button class="btn small" onclick="rejectItem('${v.id}','${i.id}')">Reject</button><button class="btn small primary" onclick="kAccept('${v.id}',['${i.id}'])">Accept</button>`:""}
+      ${as==="kitchen"&&st==="preparing"?`<button class="btn small primary" onclick="kReady('${v.id}','${i.id}')">Ready</button>`:""}
+      ${as==="waiter"&&st==="ready"?`<button class="btn small primary" onclick="serve('${v.id}','${i.id}')">Served</button>`:""}
+      ${as==="reception"?`<span>${["cancelled","rejected","voided","pending"].includes(st)?'<span class="muted">-</span>':rs(i.price*i.qty)}</span>`:""}</div></div>`).join("")}</div>`}).join("")||'<p class="muted">No items yet.</p>';
+}
+
+/* ===== Kitchen ===== */
+let kFilterVar="all";
+function viewKitchen(){
+  const pend=Object.values(S.visits).reduce((s,v)=>s+v.items.filter(i=>i.status==="pending").length,0);
+  const prep=Object.values(S.visits).reduce((s,v)=>s+v.items.filter(i=>i.status==="preparing").length,0);
+  return `<div class="banner">${pend} pending &middot; ${prep} preparing. Tap a highlighted table to accept items.</div>`+
+   gridHtml({filter:kFilterVar,filterVar:"kFilterVar",onTap:"kitchenTap",
+    alert:(t,v)=>v&&v.items.some(i=>i.status==="pending"),
+    info:(t,v)=>{if(!v||v.status!=="open")return"";const p=v.items.filter(i=>i.status==="pending");const pr=v.items.filter(i=>i.status==="preparing").length;
+      return p.length?`${p.length} pending &middot; ${mins(Math.min(...p.map(i=>i.at)))} min`:pr?`${pr} preparing`:""},
+    disabled:(t,v)=>!v||v.status!=="open"});
+}
+function kitchenTap(tid){const t=S.tables.find(x=>x.id===tid),v=S.visits[t.visit];
+  const p=v.items.filter(i=>i.status==="pending").map(i=>i.id);
+  openModal(`<div class="head"><div><h2>${t.label}</h2><div class="muted">Order summary</div></div><button class="btn link" onclick="closeModal()">Close</button></div>
+  ${itemGroups(v,"kitchen")}
+  ${p.length?`<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn primary" onclick="kAccept('${v.id}',${JSON.stringify(p).replace(/"/g,"'")})">Accept all pending (${p.length})</button></div>`:""}`)}
+function kAccept(vid,ids){const v=S.visits[vid];let n=0;ids.forEach(id=>{const i=v.items.find(x=>x.id===id);if(i&&i.status==="pending"){i.status="preparing";n++}});
+  toast(n?`${n} item(s) accepted`:"Already changed by someone else");kitchenTap(v.table);render()}
+function kReady(vid,iid){const v=S.visits[vid];v.items.find(i=>i.id===iid).status="ready";toast("Waiter informed");kitchenTap(v.table);render()}
+function rejectItem(vid,iid){const v=S.visits[vid];confirmBox("Reject this item? The customer and waiter will see the reason.",()=>{v.items.find(i=>i.id===iid).status="rejected";toast("Item rejected");render()},true)}
+
+/* ===== Reception ===== */
+let rFilter="booked";
+function viewReception(){
+  const open=Object.values(S.visits).filter(v=>v.status==="open");
+  const day=open.reduce((s,v)=>s+calc(v).total,0);
+  return `<div class="banner">${open.length} tables open &middot; running total ${rs(day)}${S.official?"":" &middot; Official invoicing is off: bills print as ESTIMATE"}</div>`+
+   gridHtml({filter:rFilter,filterVar:"rFilter",onTap:"recTap",disabled:(t,v)=>!v||v.status!=="open",
+     info:(t,v)=>v&&v.status==="open"?`${rs(calc(v).total)}${v.items.some(i=>i.status==="pending")?" &middot; pending":""}`:""});
+}
+function recTap(tid){const t=S.tables.find(x=>x.id===tid),v=S.visits[t.visit];const k=calc(v);const hasPend=v.items.some(i=>i.status==="pending");
+  const lines=v.items.filter(i=>BILLABLE.includes(i.status));
+  openModal(`<div class="head"><div><h2>${t.label} &middot; ${esc(v.name)}</h2><div class="muted">Token ${v.token} &middot; ${S.registration==="vat"?"VAT registered":"PAN only"}</div></div><button class="btn link" onclick="closeModal()">Close</button></div>
+  <table class="lines"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>
+  ${lines.map(i=>`<tr><td>${esc(i.name)}<div class="muted" style="font-size:11px">${STATUS[i.status]}</div></td><td class="num">${i.qty}</td><td class="num">${rs(i.price)}</td><td class="num">${rs(i.price*i.qty)}</td></tr>`).join("")||'<tr><td colspan="4" class="muted">No billable items.</td></tr>'}
+  <tr><td colspan="3">Subtotal</td><td class="num">${rs(k.sub)}</td></tr>
+  ${S.settings.discounts?`<tr><td colspan="3">Discount <button class="btn link" onclick="setDiscount('${v.id}')">${v.discount?"Change":"Add"}</button></td><td class="num">${k.disc?"-"+rs(k.disc):rs(0)}</td></tr>`:""}
+  ${S.settings.service_charge?`<tr><td colspan="3">Service charge ${S.scRate}%</td><td class="num">${rs(k.sc)}</td></tr>`:""}
+  ${S.registration==="vat"?`<tr><td colspan="3">Taxable amount</td><td class="num">${rs(k.taxable)}</td></tr><tr><td colspan="3">VAT ${S.vatRate}%</td><td class="num">${rs(k.vat)}</td></tr>`:""}
+  <tr class="total"><td colspan="3">Total</td><td class="num">${rs(k.total)}</td></tr>
+  ${k.paid?`<tr><td colspan="3">Paid</td><td class="num">${rs(k.paid)}</td></tr><tr><td colspan="3">Balance</td><td class="num">${rs(k.bal)}</td></tr>`:""}
+  </tbody></table>
+  ${hasPend?'<div class="banner" style="margin-top:12px">This table has pending items. They must be accepted, cancelled or rejected before billing.</div>':""}
+  <label for="pm">Payment method</label><select id="pm"><option>Cash</option><option>Card</option><option>QR</option></select>
+  <div class="row" style="justify-content:flex-end;margin-top:14px">
+    ${S.settings.split_bill?'<button class="btn" onclick="toast(\'Split bill (prototype)\')">Split bill</button>':""}
+    <button class="btn" onclick="printBill('${v.id}')" ${hasPend||!lines.length?"disabled":""}>Print ${S.official?"invoice":"estimate"}</button>
+    <button class="btn primary" onclick="payClose('${v.id}')" ${hasPend||!lines.length?"disabled":""}>Pay ${rs(k.bal)} and close</button></div>`)}
+function setDiscount(vid){const v=S.visits[vid];
+  openModal(`<div class="head"><h2>Discount</h2></div><label for="dv">Amount (Rs.)</label><input id="dv" type="number" min="0" value="${(v.discount||0)/100}">
+  <label for="dr">Reason</label><input id="dr" placeholder="Required"><p class="muted" style="font-size:12px">Reception limit: 10% (set in Settings).</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn" onclick="recTap('${v.table}')">Back</button><button class="btn primary" id="dok">Apply</button></div>`);
+  $("#dok").onclick=()=>{const amt=Math.round(+$("#dv").value*100);const lim=Math.floor(calc({...v,discount:0}).sub*0.10);
+    if(amt>0&&!$("#dr").value.trim()){$("#dr").focus();return}
+    if(amt>lim){toast("Over the 10% limit for Reception");return}v.discount=amt;recTap(v.table);render()}}
+function payClose(vid){const v=S.visits[vid];const k=calc(v);
+  confirmBox(`Record ${rs(k.bal)} by ${$("#pm").value} and close the table?`,()=>{v.payments.push({amt:k.bal});v.status="closed";S.tables.find(t=>t.id===v.table).visit=null;
+    if(S.myVisit===vid)S.myVisit=null;toast("Paid. Table is available and the guest QR no longer works.");render()})}
+function printBill(vid){S.printVisit=vid;closeModal();setRole("print")}
+
+/* ===== Print preview ===== */
+function viewPrint(){
+  const v=S.visits[S.printVisit]||Object.values(S.visits).find(x=>x.status==="open"&&x.items.some(i=>BILLABLE.includes(i.status)));
+  if(!v)return '<p class="muted">Open a table in Reception and choose Print.</p>';
+  const t=S.tables.find(x=>x.id===v.table);const k=calc(v);const br=S.branches.find(b=>b.id===S.branch);
+  const label=S.official?(S.registration==="vat"?"TAX INVOICE":"INVOICE"):"ESTIMATE - Not a tax invoice";
+  const L=(a,b)=>`<div class="spread"><span>${a}</span><span>${b}</span></div>`;
+  return `<div class="row" style="justify-content:center;margin-bottom:12px"><span class="muted">80mm receipt preview</span><button class="btn small" onclick="window.print()">Print</button></div>
+  <div class="receipt"><div class="c"><b>${label}</b></div><div class="c">Smart Restaurant, ${esc(br.name)}</div><div class="c">${S.registration==="vat"?"VAT":"PAN"} No: 6XXXXXXXX</div><hr>
+  ${L("No: "+(S.official?"INV":"EST")+"-2083/84-000123","")}${L("Date: 2083-08-12 BS","2026-11-27 AD")}${L("Table: "+t.label,"Token: "+v.token)}<hr>
+  ${v.items.filter(i=>BILLABLE.includes(i.status)).map(i=>`<div>${esc(i.name)}</div>${L("  "+i.qty+" x "+rs(i.price),rs(i.price*i.qty))}`).join("")}<hr>
+  ${L("Subtotal",rs(k.sub))}${k.disc?L("Discount","-"+rs(k.disc)):""}${S.settings.service_charge?L("Service charge "+S.scRate+"%",rs(k.sc)):""}
+  ${S.registration==="vat"?L("Taxable",rs(k.taxable))+L("VAT "+S.vatRate+"%",rs(k.vat)):""}<hr>${L("<b>Total</b>","<b>"+rs(k.total)+"</b>")}<hr>
+  <div class="c">${S.official?"Thank you":"<b>ESTIMATE - Not a tax invoice</b>"}</div></div>`;
+}
+
+/* ===== Owner settings ===== */
+const MODULES=[
+ ["self_booking","Self-booking","Customers request a table by QR; a waiter accepts. Expiry: 5 min"],
+ ["discounts","Discounts","Percent or amount, with a limit per role"],
+ ["service_charge","Service charge","Rate 10%, dine-in"],
+ ["split_bill","Split bill","By item or by amount"],
+ ["table_change_merge","Table change and merge","Roles: Waiter, Reception"],
+ ["employees","Employees, attendance, salary","Phase 2"],
+ ["inventory","Inventory","Phase 3"],
+ ["accounting","Accounting","Phase 3"],
+ ["online_payment","Online payment","Phase 4"],
+ ["delivery","Delivery","Phase 4"],
+ ["reservations","Advance reservations","Phase 4"],
+ ["loyalty","Loyalty points","Phase 4"],
+ ["offline_mode","Offline mode","Phase 5, staff devices only"]];
+function sw(id,on,handler){return `<label class="switch"><input type="checkbox" ${on?"checked":""} onchange="${handler}" aria-label="${id}"><span></span></label>`}
+function viewAdmin(){
+  const tabs=[["general","General"],["branches","Branches"],["billing","Billing and tax"],["features","Features"],["menu","Menu"],["staff","Staff"]];
+  let body="";const br=S.branches.find(b=>b.id===S.branch);
+  if(S.adminTab==="general")body=`<div class="setting"><div><div>Enable multi-branch</div><div class="muted">Each branch has its own settings, menu, tables, staff and reports</div></div>${sw("multi",S.multiBranch,"toggleMulti(this)")}</div>
+    <div class="setting"><div><div>Business name</div><div class="muted">Smart Restaurant</div></div><button class="btn small">Edit</button></div>
+    <div class="setting"><div><div>Customer login</div><div class="muted">Google and phone OTP</div></div><button class="btn small">Configure</button></div>`;
+  if(S.adminTab==="branches")body=S.multiBranch?S.branches.map(b=>`<div class="setting"><div><div>${esc(b.name)}</div><div class="muted">18 tables &middot; 7 staff</div></div><div class="row"><span class="tag accent">Active</span><button class="btn small">Edit</button></div></div>`).join("")+`<div style="margin-top:12px"><button class="btn" onclick="addBranch()">Add branch</button></div>`
+    :'<p class="muted">Multi-branch is off. Turn it on in General to add branches.</p>';
+  if(S.adminTab==="billing")body=`<p class="muted">Settings for branch <b>${esc(br.name)}</b>. Applies to new bills only.</p>
+    <label for="reg">Registration type</label><select id="reg" onchange="S.registration=this.value;toast('Saved and logged');render()">
+      <option value="vat" ${S.registration==="vat"?"selected":""}>VAT registered - tax invoice with VAT</option>
+      <option value="pan" ${S.registration==="pan"?"selected":""}>PAN only - invoice without VAT</option></select>
+    <label for="vr">VAT rate (%)</label><input id="vr" type="number" value="${S.vatRate}" ${S.registration==="vat"?"":"disabled"} onchange="S.vatRate=+this.value||0">
+    <label for="tn">PAN / VAT number</label><input id="tn" value="6XXXXXXXX">
+    <div class="setting"><div><div>Official invoicing</div><div class="muted">Enable only after IRD listing and tax office permission. Until then bills print as ESTIMATE.</div></div>${sw("official",S.official,"toggleOfficial(this)")}</div>
+    <label for="pw">Printer</label><select id="pw"><option>80mm</option><option>58mm</option><option>A4</option></select>`;
+  if(S.adminTab==="features")body=`<p class="muted">Branch <b>${esc(br.name)}</b>. A feature that is off is hidden everywhere and its data is kept.</p>`+MODULES.map(([k,n,d])=>`<div class="setting"><div><div>${n}</div><div class="muted">${d}</div></div>${sw(k,S.settings[k],`S.settings['${k}']=this.checked;toast('${n} '+(this.checked?'on':'off'));render()`)}</div>`).join("");
+  if(S.adminTab==="menu")body=`<div class="spread"><p class="muted">Menu of ${esc(br.name)}. Prices are before VAT.</p><button class="btn small">Add item</button></div>`+S.menu.map(m=>`<div class="setting"><div><div>${esc(m.name)}</div><div class="muted">${m.cat} &middot; ${rs(m.price)}</div></div><div class="row"><span class="muted" style="font-size:12px">${m.ok?"Available":"Sold out"}</span>${sw(m.id,m.ok,`S.menu.find(x=>x.id==='${m.id}').ok=this.checked;render()`)}</div></div>`).join("");
+  if(S.adminTab==="staff")body=[["Bikash","Manager"],["Suman","Waiter"],["Rita","Waiter"],["Deepak","Kitchen"],["Kamal","Kitchen"],["Puja","Reception"],["Nabin","Accountant"]].map(([n,r])=>`<div class="setting"><div><div>${n}</div><div class="muted">${r} &middot; ${esc(br.name)}</div></div><div class="row"><button class="btn small">Edit</button><button class="btn small">Disable</button></div></div>`).join("")+`<div style="margin-top:12px"><button class="btn">Add staff</button></div>`;
+  return `<div class="side" role="tablist">${tabs.map(([k,n])=>`<button class="${S.adminTab===k?"on":""}" onclick="S.adminTab='${k}';render()">${n}</button>`).join("")}</div><section class="card" style="max-width:760px">${body}</section>`;
+}
+function toggleMulti(el){if(!el.checked&&S.branches.length>1){el.checked=true;toast("Deactivate other branches first");return}S.multiBranch=el.checked;render()}
+function toggleOfficial(el){if(el.checked){el.checked=false;confirmBox("Enable official invoicing? Do this only after IRD listing and written tax office permission.",()=>{S.official=true;toast("Official invoicing on");render()},true)}else{S.official=false;render()}}
+function addBranch(){S.branches.push({id:"b"+(S.branches.length+1),name:"Branch "+(S.branches.length+1)});toast("Branch added with its own settings");render()}
+
+/* ===== Render ===== */
+const VIEWS={customer:viewCustomer,guest:viewGuest,waiter:viewWaiter,kitchen:viewKitchen,reception:viewReception,admin:viewAdmin,print:viewPrint};
+const WHO={customer:"Customer: Anil (Google)",guest:"Guest, no login",waiter:"Waiter: Suman",kitchen:"Kitchen: Deepak",reception:"Reception: Puja",admin:"Owner",print:"Reception: print preview"};
+function setRole(r){S.role=r;render();window.scrollTo(0,0)}
+function render(){
+  $("#proto").innerHTML='<b>Prototype - view as:</b>'+ROLES.map(([k,n])=>`<button class="${S.role===k?"on":""}" onclick="setRole('${k}')">${n}</button>`).join("");
+  $("#who").textContent=WHO[S.role]+" · "+S.branches.find(b=>b.id===S.branch).name+" branch";
+  const sel=$("#branch");sel.style.display=S.multiBranch&&["admin","reception"].includes(S.role)?"":"none";
+  sel.innerHTML=S.branches.map(b=>`<option value="${b.id}" ${b.id===S.branch?"selected":""}>${esc(b.name)}</option>`).join("");
+  $("#view").innerHTML=VIEWS[S.role]();
+}
+$("#branch").onchange=e=>{S.branch=e.target.value;render()};
+render();setInterval(()=>{if(!$("#overlay").classList.contains("open"))render()},30000);
+</script>
+</body>
+</html>
